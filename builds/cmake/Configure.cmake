@@ -269,7 +269,10 @@ endif(WIN32)
 check_type_size(long SIZEOF_LONG)
 check_type_size(size_t SIZEOF_SIZE_T)
 check_type_size("void *" SIZEOF_VOID_P)
-check_type_size(off_t HAVE_OFF_T)
+# Firebird compiles as C++, so probe off_t as C++: a C probe under MSVC with the
+# current UCRT sees __STDC__, which hides the non-standard off_t, and the
+# autoconfig.h fallback "#define off_t long int" then breaks every TU (C2628)
+check_type_size(off_t HAVE_OFF_T LANGUAGE CXX)
 check_type_size(pid_t HAVE_PID_T)
 check_type_size(size_t HAVE_SIZE_T)
 check_type_size(caddr_t HAVE_CADDR_T)
