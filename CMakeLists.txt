@@ -230,15 +230,11 @@ elseif (WIN32)
     get_filename_component(_PORTS_PREFIX "${CMAKE_INSTALL_PREFIX}" DIRECTORY)
 endif()
 
-if (_PORTS_PREFIX)
-    set(ZLIB_ROOT "${_PORTS_PREFIX}/zlib-ng")
+# link the ported zlib-ng through its config export, never a system zlib
+if (NOT _PORTS_PREFIX)
+    message(FATAL_ERROR "ASV_PLAT_PORTS is not set: cannot locate the ported zlib-ng")
 endif()
-if (WIN32)
-    # the config package imports the DLL itself, whose name zip.cpp loads
-    find_package(ZLIB CONFIG REQUIRED)
-else()
-    find_package(ZLIB REQUIRED)
-endif()
+find_package(ZLIB CONFIG REQUIRED PATHS "${_PORTS_PREFIX}/zlib-ng" NO_DEFAULT_PATH)
 
 ################################################################################
 #

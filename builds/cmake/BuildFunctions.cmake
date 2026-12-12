@@ -101,7 +101,7 @@ function(epp_process type files gpre_target)
         set(MASTER_ENV_CMD ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "ASAN_OPTIONS=detect_leaks=0")
     else()
         set(MASTER_ENV_CMD ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "FIREBIRD_LOCK=${FB_LOCK_DIR}" "ASAN_OPTIONS=detect_leaks=0")
-        set(MASTER_ENV_CMD ${MASTER_ENV_CMD} "PATH=${boot_dir}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${boot_dir}/lib:${boot_dir}")
+        set(MASTER_ENV_CMD ${MASTER_ENV_CMD} "PATH=${boot_dir}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${boot_dir}/lib:${boot_dir}:$<TARGET_FILE_DIR:ZLIB::ZLIB>")
     endif()
 
     foreach(F ${${files}})
@@ -128,7 +128,7 @@ function(epp_process type files gpre_target)
                     DEPENDS ${gpre_target} ${in}
                     COMMENT "Calling GPRE boot for ${F}"
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${dir}
-                    COMMAND ${CMAKE_COMMAND} -E env "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:${gpre_target}>:${boot_dir}/lib" "ASAN_OPTIONS=detect_leaks=0"
+                    COMMAND ${CMAKE_COMMAND} -E env "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:${gpre_target}>:${boot_dir}/lib:$<TARGET_FILE_DIR:ZLIB::ZLIB>" "ASAN_OPTIONS=detect_leaks=0"
                             $<TARGET_FILE:${gpre_target}> ${extra_args} ${in} ${out}
                 )
             endif()

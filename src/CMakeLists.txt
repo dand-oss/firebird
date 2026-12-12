@@ -123,7 +123,7 @@ if (WIN32)
     set(BOOT_ENV ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "ASAN_OPTIONS=detect_leaks=0")
 else()
     set(BOOT_ENV ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "FIREBIRD_LOCK=${FB_LOCK_DIR}" "ASAN_OPTIONS=detect_leaks=0")
-    set(BOOT_ENV ${BOOT_ENV} "PATH=${boot_dir}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${boot_dir}/lib:${boot_dir}")
+    set(BOOT_ENV ${BOOT_ENV} "PATH=${boot_dir}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${boot_dir}/lib:${boot_dir}:$<TARGET_FILE_DIR:ZLIB::ZLIB>")
 endif()
 
 ########################################
@@ -466,10 +466,6 @@ endif()
 
 add_library                 (common ${common_src} ${common_os_src} ${common_include})
 target_link_libraries       (common ${LIB_mpr} libtommath libtomcrypt decNumber ZLIB::ZLIB)
-if (WIN32)
-    # zip.cpp loads zlib at run time: use the ported DLL's real name
-    target_compile_definitions(common PRIVATE "FB_ZLIB_DLL=\"$<TARGET_FILE_NAME:ZLIB::ZLIB>\"")
-endif()
 if (NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
     add_dependencies_cc     (common UpdateCloopInterfaces)
 endif()
@@ -577,6 +573,14 @@ target_include_directories(yvalve PUBLIC
 ########################################
 
 # Install the fbclient library
+# ship the linked ported zlib beside fbclient, where the loader finds it
+if (WIN32)
+    install(FILES $<TARGET_FILE:ZLIB::ZLIB> DESTINATION bin)
+else()
+    # the file and its soname link (libz-asv.so.1), the name the loader asks for
+    install(FILES $<TARGET_FILE:ZLIB::ZLIB> $<TARGET_SONAME_FILE:ZLIB::ZLIB> DESTINATION lib)
+endif()
+
 install(TARGETS yvalve
     EXPORT Firebird5Targets
     LIBRARY DESTINATION lib

@@ -33,30 +33,18 @@
 using namespace Firebird;
 
 ZLib::ZLib(Firebird::MemoryPool&)
+	// linked against the ported zlib: a missing library fails the load of
+	// this module, never a silent fall back to no compression
+	: deflateInit_(::deflateInit_),
+	  inflateInit_(::inflateInit_),
+	  deflate(::deflate),
+	  inflate(::inflate),
+	  deflateEnd(::deflateEnd),
+	  inflateEnd(::inflateEnd)
 {
-#ifdef WIN_NT
-#ifndef FB_ZLIB_DLL
-#define FB_ZLIB_DLL "zlib1.dll"
-#endif
-	Firebird::PathName name(FB_ZLIB_DLL);
-#else
-	Firebird::PathName name("libz." SHRLIB_EXT ".1");
-#endif
-	z.reset(ModuleLoader::fixAndLoadModule(status, name));
-	if (z)
-		symbols();
-}
-
-void ZLib::symbols()
-{
-#define FB_ZSYMB(A) z->findSymbol(status, STRINGIZE(A), A); if (!A) { z.reset(NULL); return; }
-	FB_ZSYMB(deflateInit_)
-	FB_ZSYMB(inflateInit_)
-	FB_ZSYMB(deflate)
-	FB_ZSYMB(inflate)
-	FB_ZSYMB(deflateEnd)
-	FB_ZSYMB(inflateEnd)
-#undef FB_ZSYMB
+	status[0] = isc_arg_gds;
+	status[1] = FB_SUCCESS;
+	status[2] = isc_arg_end;
 }
 
 void* ZLib::allocFunc(void*, uInt items, uInt size)

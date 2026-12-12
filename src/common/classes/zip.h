@@ -30,8 +30,7 @@
 #ifdef HAVE_ZLIB_H
 #include <zlib.h>
 
-#include "../common/classes/auto.h"
-#include "../common/os/mod_loader.h"
+#include "firebird.h"
 
 namespace Firebird {
 	class ZLib
@@ -43,21 +42,17 @@ namespace Firebird {
 		int ZEXPORT (*inflateInit_)(z_stream* strm, const char *version, int stream_size);
 		int ZEXPORT (*deflate)(z_stream* strm, int flush);
 		int ZEXPORT (*inflate)(z_stream* strm, int flush);
-		void ZEXPORT (*deflateEnd)(z_stream* strm);
-		void ZEXPORT (*inflateEnd)(z_stream* strm);
+		int ZEXPORT (*deflateEnd)(z_stream* strm);
+		int ZEXPORT (*inflateEnd)(z_stream* strm);
 
-		operator bool() { return z.hasData(); }
-		bool operator!() { return !z.hasData(); }
+		// linked against the ported zlib: always available
+		operator bool() { return true; }
+		bool operator!() { return false; }
 
 		static void* allocFunc(void*, uInt items, uInt size);
 		static void freeFunc(void*, void* address);
 
 		ISC_STATUS_ARRAY status;
-
-	private:
-		AutoPtr<ModuleLoader::Module> z;
-
-		void symbols();
 	};
 }
 #endif // HAVE_ZLIB_H
