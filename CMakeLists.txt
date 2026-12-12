@@ -233,7 +233,12 @@ endif()
 if (_PORTS_PREFIX)
     set(ZLIB_ROOT "${_PORTS_PREFIX}/zlib-ng")
 endif()
-find_package(ZLIB REQUIRED)
+if (WIN32)
+    # the config package imports the DLL itself, whose name zip.cpp loads
+    find_package(ZLIB CONFIG REQUIRED)
+else()
+    find_package(ZLIB REQUIRED)
+endif()
 
 ################################################################################
 #

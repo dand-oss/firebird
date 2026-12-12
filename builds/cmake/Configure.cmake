@@ -200,7 +200,7 @@ if (WIN32)
     set(HAVE_UNISTD_H 0 CACHE INTERNAL "")
     set(HAVE_VARARGS_H 0 CACHE INTERNAL "")
     set(HAVE_VFORK_H 0 CACHE INTERNAL "")
-    set(HAVE_ZLIB_H 0 CACHE INTERNAL "")
+    set(HAVE_ZLIB_H 1 CACHE INTERNAL "")  # ported zlib-ng, loaded at run time by zip.cpp
 
     # Functions that exist on Windows (MSVC CRT)
     set(HAVE_DIRNAME 1 CACHE INTERNAL "")
