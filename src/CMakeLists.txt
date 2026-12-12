@@ -573,12 +573,10 @@ target_include_directories(yvalve PUBLIC
 ########################################
 
 # Install the fbclient library
-# ship the linked ported zlib beside fbclient, where the loader finds it
+# ship the linked ported zlib beside fbclient, where the Windows loader
+# finds it; on unix the zlib-ng port's own lib directory is the only copy
 if (WIN32)
     install(FILES $<TARGET_FILE:ZLIB::ZLIB> DESTINATION bin)
-else()
-    # the file and its soname link (libz-asv.so.1), the name the loader asks for
-    install(FILES $<TARGET_FILE:ZLIB::ZLIB> $<TARGET_SONAME_FILE:ZLIB::ZLIB> DESTINATION lib)
 endif()
 
 install(TARGETS yvalve
