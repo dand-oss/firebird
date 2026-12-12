@@ -466,6 +466,10 @@ endif()
 
 add_library                 (common ${common_src} ${common_os_src} ${common_include})
 target_link_libraries       (common ${LIB_mpr} libtommath libtomcrypt decNumber ZLIB::ZLIB)
+if (WIN32)
+    # zip.cpp loads zlib at run time: use the ported DLL's real name
+    target_compile_definitions(common PRIVATE "FB_ZLIB_DLL=\"$<TARGET_FILE_NAME:ZLIB::ZLIB>\"")
+endif()
 if (NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
     add_dependencies_cc     (common UpdateCloopInterfaces)
 endif()

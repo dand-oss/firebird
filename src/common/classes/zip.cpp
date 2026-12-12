@@ -35,7 +35,10 @@ using namespace Firebird;
 ZLib::ZLib(Firebird::MemoryPool&)
 {
 #ifdef WIN_NT
-	Firebird::PathName name("zlib1.dll");
+#ifndef FB_ZLIB_DLL
+#define FB_ZLIB_DLL "zlib1.dll"
+#endif
+	Firebird::PathName name(FB_ZLIB_DLL);
 #else
 	Firebird::PathName name("libz." SHRLIB_EXT ".1");
 #endif
