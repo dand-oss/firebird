@@ -1546,6 +1546,15 @@ static bool getMappedFileName(void* addr, PathName& mappedName)
 		//system_call_failed::raise("GetMappedFileName");
 		return false;
 
+	// Wine answers with the DOS form (\??\C:\...) where Windows answers with the
+	// NT device form (\Device\HarddiskVolumeN\...): accept the DOS path it names
+	if (mapLen > 6 && memcmp(mapName, "\\??\\", 4) == 0 &&
+		mapName[5] == ':' && mapName[6] == '\\')
+	{
+		mappedName.erase(0, 4);
+		return true;
+	}
+
 	char dosDevice[] = {'A', ':', 0};
 
 	DWORD drives = GetLogicalDrives();
