@@ -318,20 +318,22 @@
 
 #define FB_PREFIX "c:\\Program Files\\Firebird\\"
 
-#define FB_BINDIR ""
+// Our install puts fbclient, the ICU DLLs and ib_util in <root>/bin, with firebird.conf in <root>.
+// With "" the engine looked for icuuc63.dll in <root> and failed with "Could not find acceptable ICU library".
+#define FB_BINDIR "bin"
 #define FB_CONFDIR ""
 #define FB_DOCDIR ""
 #define FB_GUARDDIR ""
 #define FB_INCDIR ""
 #define FB_INTLDIR ""
-#define FB_LIBDIR ""
+#define FB_LIBDIR "bin"
 #define FB_LOGDIR ""
 #define FB_MISCDIR ""
 #define FB_MSGDIR ""
 #define FB_PLUGDIR ""
 #define FB_SAMPLEDBDIR ""
 #define FB_SAMPLEDIR ""
-#define FB_SBINDIR ""
+#define FB_SBINDIR "bin"
 #define FB_SECDBDIR ""
 #define FB_TZDATADIR ""
 
