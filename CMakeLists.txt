@@ -263,6 +263,12 @@ set(FB_SERVICE_PORT 3050)
 if (WIN32)
     set(FB_PREFIX "c:\\\\Program Files\\\\Firebird\\\\")
     set(FB_IPC_NAME "FIREBIRD")
+    # Our install puts fbclient, the ICU DLLs and ib_util in <root>/bin, with firebird.conf in
+    # <root>; upstream Windows assumes everything in <root>, so the engine looked for ICU there
+    # and failed with "Could not find acceptable ICU library".
+    set(FB_BINDIR "bin")
+    set(FB_SBINDIR "bin")
+    set(FB_LIBDIR "bin")
 endif()
 
 # Additional directory definitions for autoconfig.h
