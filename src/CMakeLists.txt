@@ -799,11 +799,16 @@ install(TARGETS engine
     RUNTIME DESTINATION plugins
 )
 
-# International support
+# International support: Firebird looks for <root>/intl
 install(TARGETS intl
     LIBRARY DESTINATION lib/firebird/intl
-    RUNTIME DESTINATION bin/intl
+    RUNTIME DESTINATION intl
 )
+if (WIN32)
+    install(FILES ${CMAKE_SOURCE_DIR}/builds/install/misc/fbintl.conf DESTINATION intl)
+else()
+    install(FILES ${CMAKE_SOURCE_DIR}/builds/install/misc/fbintl.conf DESTINATION lib/firebird/intl)
+endif()
 
 # Utility library
 install(TARGETS ib_util
@@ -829,6 +834,27 @@ install(FILES
     DESTINATION etc/firebird
 )
 
+# Embedded root: firebird.conf beside bin/ makes the Windows client take the
+# install prefix as its root (config_root.cpp); binreloc does the same on unix
+install(FILES
+    ${CMAKE_SOURCE_DIR}/builds/install/misc/firebird.conf
+    ${CMAKE_SOURCE_DIR}/builds/install/misc/plugins.conf
+    ${CMAKE_SOURCE_DIR}/builds/install/misc/databases.conf
+    DESTINATION .
+)
+install(FILES
+    ${CMAKE_SOURCE_DIR}/builds/install/misc/IPLicense.txt
+    ${CMAKE_SOURCE_DIR}/builds/install/misc/IDPLicense.txt
+    DESTINATION licenses
+)
+
+# Time zone data: the engine reads <root>/tzdata (TimeZoneUtil.cpp)
+file(ARCHIVE_EXTRACT
+    INPUT ${CMAKE_SOURCE_DIR}/extern/icu/tzdata/le.zip
+    DESTINATION ${CMAKE_BINARY_DIR}/tzdata
+)
+install(DIRECTORY ${CMAKE_BINARY_DIR}/tzdata/ DESTINATION tzdata)
+
 # ICU DLLs for Windows
 if (WIN32)
     if (CMAKE_CROSSCOMPILING)
@@ -844,6 +870,20 @@ if (WIN32)
         file(GLOB ICU_DLLS "${CMAKE_SOURCE_DIR}/extern/icu/bin64/*.dll")
     endif()
     install(FILES ${ICU_DLLS} DESTINATION bin)
+
+    # ICU data: icudt*.dll is a stub, the data is icudt<ver>l.dat, which
+    # unicode_util.cpp looks for beside the ICU DLLs
+    if (NOT EXISTS ${CMAKE_BINARY_DIR}/extern/icu/data)
+        file(ARCHIVE_EXTRACT
+            INPUT ${CMAKE_SOURCE_DIR}/extern/icu/icudt.zip
+            DESTINATION ${CMAKE_BINARY_DIR}/extern/icu/data
+        )
+    endif()
+    file(GLOB ICU_DATA_FILES "${CMAKE_BINARY_DIR}/extern/icu/data/icudt*l.dat")
+    if (NOT ICU_DATA_FILES)
+        message(FATAL_ERROR "icudt.zip holds no icudt*l.dat")
+    endif()
+    install(FILES ${ICU_DATA_FILES} DESTINATION bin)
 endif()
 
 # Create symlinks so Firebird finds plugins at ${FIREBIRD}/plugins/
