@@ -2,11 +2,11 @@
 #
 # CMakeLists.txt - ICU configuration for Firebird2
 #
-# Uses system ICU on Linux/Unix, bundled ICU on Windows
+# Uses system ICU on Linux/Unix, bundled ICU on Windows and Darwin
 #
 ################################################################################
 
-if (UNIX)
+if (UNIX AND NOT DARWIN)
     ############################################################################
     # SYSTEM ICU (Linux/Unix)
     ############################################################################
@@ -80,12 +80,14 @@ else()
     # Common compile definitions for all ICU components
     set(ICU_COMMON_DEFINITIONS
         _CRT_SECURE_NO_WARNINGS
+        ICU_USE_THREADS=1
         U_SHOW_CPLUSPLUS_API=0
         U_STATIC_IMPLEMENTATION
     )
 
     # ICU stubdata (data) library
     add_library(icu_data STATIC ${ICU_STUBDATA_SOURCES})
+    install(TARGETS icu_data EXPORT Firebird2EmbedTargets)
     target_include_directories(icu_data
         PUBLIC $<BUILD_INTERFACE:${ICU_SOURCE_DIR}/common>
         PUBLIC $<INSTALL_INTERFACE:include/icu>
@@ -97,6 +99,7 @@ else()
 
     # ICU common (uc) library
     add_library(icu_uc STATIC ${ICU_COMMON_SOURCES})
+    install(TARGETS icu_uc EXPORT Firebird2EmbedTargets)
     target_include_directories(icu_uc
         PUBLIC $<BUILD_INTERFACE:${ICU_SOURCE_DIR}/common>
         PUBLIC $<INSTALL_INTERFACE:include/icu>
@@ -114,6 +117,7 @@ else()
 
     # ICU i18n library
     add_library(icu_i18n STATIC ${ICU_I18N_SOURCES})
+    install(TARGETS icu_i18n EXPORT Firebird2EmbedTargets)
     target_include_directories(icu_i18n
         PUBLIC $<BUILD_INTERFACE:${ICU_SOURCE_DIR}/common>
         PUBLIC $<BUILD_INTERFACE:${ICU_SOURCE_DIR}/i18n>

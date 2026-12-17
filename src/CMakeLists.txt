@@ -658,7 +658,7 @@ endif()
 # Link ICU for character set support
 # On Unix: use library names (not absolute paths) for portable exports
 # On Windows: use built ICU targets
-if(UNIX)
+if(UNIX AND NOT DARWIN)
     target_include_directories(fbembed2 PRIVATE ${ICU_INCLUDE_DIRS})
     target_compile_definitions(fbembed2 PRIVATE
         U_SHOW_CPLUSPLUS_API=0

@@ -23,6 +23,7 @@
 #ifndef __UMACHINE_H__
 #define __UMACHINE_H__
 
+#include <stdint.h> /* Darwin SDK doesn't provide int8_t/uint16_t transitively */
 
 /**
  * \file
