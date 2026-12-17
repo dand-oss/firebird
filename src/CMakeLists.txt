@@ -191,6 +191,7 @@ if (UNIX AND NOT APPLE)
     endif()
 elseif (APPLE)
     set(OS_SPECIFIC_SRC
+        jrd/os/posix/fbsyslog.cpp
         jrd/os/darwin/config_root.cpp
         jrd/os/posix/path_utils.cpp
         jrd/os/darwin/mod_loader.cpp
