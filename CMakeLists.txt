@@ -104,8 +104,10 @@ endif()
 # ASI build options
 ########################################
 
-# Debug option - use system malloc for ASAN/Valgrind compatibility
-option(USE_SYSTEM_MALLOC "Use system malloc instead of custom memory pool" ON)
+# Debug option - use system malloc for ASAN/Valgrind compatibility. Off by default: the engine
+# relies on deleting a pool to free the blocks allocated from it, which system malloc cannot do,
+# so this mode keeps every such block for the life of the process.
+option(USE_SYSTEM_MALLOC "Use system malloc instead of custom memory pool" OFF)
 
 # Build mode: CLIENT (default), EMBEDDED, or SERVER
 # - CLIENT: Client library only (for connecting to remote server)
