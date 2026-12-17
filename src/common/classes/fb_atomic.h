@@ -359,6 +359,64 @@ private:
 
 } // namespace Firebird
 
+#elif defined(__GNUC__) && (defined(__aarch64__) || defined(__ARM_ARCH_7A__))
+
+// ARM (including ARM64/Apple Silicon): use GCC/Clang built-in atomics.
+// The __sync_* builtins are available on all modern ARM processors and
+// provide the same semantics as the x86 lock-prefixed instructions below.
+namespace Firebird {
+
+class AtomicCounter
+{
+public:
+	typedef AtomicType counter_type;
+
+	explicit AtomicCounter(AtomicType value = 0) : counter(value) {}
+	~AtomicCounter() {}
+
+	AtomicType exchangeAdd(AtomicType value)
+	{
+		return __sync_fetch_and_add(&counter, value);
+	}
+
+	AtomicType operator +=(AtomicType value)
+	{
+		return exchangeAdd(value) + value;
+	}
+
+	AtomicType operator -=(AtomicType value)
+	{
+		return exchangeAdd(-value) - value;
+	}
+
+	AtomicType operator ++()
+	{
+		return __sync_fetch_and_add(&counter, 1);
+	}
+
+	AtomicType operator --()
+	{
+		return __sync_fetch_and_sub(&counter, 1);
+	}
+
+	AtomicType exchange(AtomicType value)
+	{
+		return __sync_lock_test_and_set(&counter, value);
+	}
+
+	bool testAndSet(AtomicType expected, AtomicType new_value)
+	{
+		return __sync_bool_compare_and_swap(&counter, expected, new_value);
+	}
+
+	AtomicType value() const { return counter; }
+
+private:
+	counter_type counter;
+};
+
+} // namespace Firebird
+
 #elif defined(__GNUC__) && (defined(i386) || defined(I386) || defined(_M_IX86) || defined(AMD64) || defined(__x86_64__))
 
 namespace Firebird {
