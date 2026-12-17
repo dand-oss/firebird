@@ -80,6 +80,9 @@
 #ifdef HAVE_SYS_MOUNT_H
 #include <sys/mount.h>
 #endif
+#ifdef DARWIN
+#include <sys/mount.h>	// getmntinfo, MNT_NOWAIT, struct statfs (always available on Darwin)
+#endif
 #ifdef LINUX
 #include <sys/sysmacros.h>
 #include <sys/types.h>

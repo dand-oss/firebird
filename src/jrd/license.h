@@ -71,6 +71,10 @@
 #define FB_PLATFORM "HU"
 #endif
 
+#ifdef DARWIN
+#define FB_PLATFORM "DA"
+#endif
+
 #ifdef __sun
 #ifdef sparc
 #ifdef SOLARIS

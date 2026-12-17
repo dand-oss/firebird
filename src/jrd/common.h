@@ -241,6 +241,10 @@
 #define DARWINPPC64
 #define IMPLEMENTATION isc_info_db_impl_darwin_ppc64 /* 77 */
 #endif
+#ifdef __aarch64__
+#define DARWIN64
+#define IMPLEMENTATION isc_info_db_impl_darwin_x64 /* 73; no dedicated arm64 value in firebird2 */
+#endif
 #define IEEE
 #define QUADCONST(n) (n##LL)
 #define QUADFORMAT "q"
