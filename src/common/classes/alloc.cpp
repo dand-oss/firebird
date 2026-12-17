@@ -119,29 +119,24 @@ public:
 		return ptr;
 	}
 
-	// Array allocation - must use operator new[] for proper pairing with delete[]
+	// Arrays use the same ::operator new as single blocks: alloc.h routes both delete and delete[]
+	// through globalFree, which frees with ::operator delete.
 	void* allocate_array(size_t size ALLOC_PARAMS)
 	{
-		if (size == 0)
-			size = 1;
-
-		void* ptr = ::operator new[](size);
-		m_stats->increment_usage(size);
-		m_used += size;
-		return ptr;
+		return allocate(size ALLOC_PASS_ARGS);
 	}
 
-	// No-op deallocate - we can't track individual allocations without headers
-	// The actual delete happens via operator delete called by the compiler
-	static void deallocate(void* /*block*/) noexcept
+	// alloc.h sends every delete expression (its sized operator delete overrides) and every explicit
+	// pool deallocate here, so these must free the block or the engine never releases memory.
+	// Blocks still live when their pool is deleted are not tracked and stay allocated.
+	static void deallocate(void* block) noexcept
 	{
-		// Cannot free here - the compiler will call operator delete directly
-		// This is only called for pool-based cleanup which we skip in this mode
+		::operator delete(block);
 	}
 
-	static void globalFree(void* /*block*/) noexcept
+	static void globalFree(void* block) noexcept
 	{
-		// Same as deallocate - cannot free here
+		::operator delete(block);
 	}
 
 	static void deletePool(MemPool* pool)
