@@ -293,8 +293,8 @@ set(parse_src
 # Pre-generated parser files for Windows compatibility
 # On Windows: use pre-generated files from source tree (matches official build behavior)
 # On Unix: regenerate from parse.y using CMake scripts
-if (WIN32)
-    # Windows: Use pre-generated parser files
+if (WIN32 OR APPLE)
+    # Windows and Darwin builds use the pre-generated parser files
     # parse.h is in src/include/gen/parse.h (same location as official Windows build)
     # dsql_parse.cpp is compiled directly from pregenerated directory
     set(PARSER_CPP_FILE ${CMAKE_CURRENT_SOURCE_DIR}/dsql/pregenerated/dsql_parse.cpp)
@@ -327,6 +327,17 @@ else()
         SOURCES ${parse_src} y_tab.h y_tab.c
     )
     set_source_files_properties(dsql/parse.cpp include/gen/parse.h PROPERTIES GENERATED TRUE)
+
+    add_custom_target(check_parser ALL
+        COMMAND ${CMAKE_COMMAND} -E compare_files
+            ${CMAKE_CURRENT_BINARY_DIR}/y_tab.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/dsql/pregenerated/dsql_parse.cpp
+        COMMAND ${CMAKE_COMMAND} -E compare_files
+            ${CMAKE_CURRENT_BINARY_DIR}/y_tab.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/dsql/pregenerated/dsql_parse.h
+        DEPENDS parse
+        COMMENT "Checking pre-generated parser freshness"
+    )
 endif()
 project_group(parse "Boot/Custom build steps")
 
@@ -379,6 +390,16 @@ project_group(UpdateCloopInterfaces "Boot/Custom build steps")
 
 endif() # if (NOT CMAKE_CROSSCOMPILING AND NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
 
+########################################
+# BUILD_STEP parse (cross-compile fallback)
+########################################
+
+# Cross builds skip the block above (it requires running btyacc on the
+# host); set PARSER_CPP_FILE to the pre-generated parser so engine_common
+# has the symbols. Native builds set it inside the block above.
+if (CMAKE_CROSSCOMPILING AND NOT DEFINED PARSER_CPP_FILE)
+    set(PARSER_CPP_FILE ${CMAKE_CURRENT_SOURCE_DIR}/dsql/pregenerated/dsql_parse.cpp)
+endif()
 
 ################################################################################
 #
@@ -460,7 +481,7 @@ if (FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
 endif()
 
 if (APPLE)
-    file(GLOB common_os_src "common/os/posix/*.cpp")
+    file(GLOB common_os_src "common/os/posix/*.cpp" "common/os/darwin/*.m")
     list(REMOVE_ITEM common_os_src ${CMAKE_CURRENT_BINARY_DIR}/common/os/posix/mod_loader.cpp)
 endif()
 
@@ -649,11 +670,6 @@ file(GLOB engine_src
 )
 # ibinitdll.cpp is yvalve's DllMain; it is compiled into yvalve only
 list(REMOVE_ITEM engine_src ${CMAKE_CURRENT_SOURCE_DIR}/jrd/os/win32/ibinitdll.cpp)
-# The parse build step is skipped in a cross build; use the
-# pregenerated parser that Windows builds compile
-if (CMAKE_CROSSCOMPILING AND WIN32)
-    set(PARSER_CPP_FILE ${CMAKE_CURRENT_SOURCE_DIR}/dsql/pregenerated/dsql_parse.cpp)
-endif()
 set(engine_src ${engine_src}
     lock/lock.cpp
     utilities/gsec/gsec.cpp
