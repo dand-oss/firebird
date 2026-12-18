@@ -511,8 +511,9 @@
 #define TOK_TIMEZONE_NAME 764
 #define TOK_UNICODE_CHAR 765
 #define TOK_UNICODE_VAL 766
-#define TOK_UMINUS 767
-#define TOK_UPLUS 768
+#define TOK_RDB_RESET_CONTEXT 767
+#define TOK_UMINUS 768
+#define TOK_UPLUS 769
 #define YYERRCODE 256
 
 #endif /* _yacc_defines_keywords */
