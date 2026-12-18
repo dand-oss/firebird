@@ -728,6 +728,12 @@ add_library                 (intl SHARED ${intl_src} ${VERSION_RC})
 target_link_libraries       (intl common yvalve ${ICU_LIBRARIES})
 set_target_properties       (intl PROPERTIES OUTPUT_NAME fbintl)
 set_output_directory        (intl intl)
+if (UNIX)
+    # Export only the LD_* entry points, as the make build does. Without the version script the
+    # library also exports its global operator new/delete; the process then binds its deletes to
+    # another module's allocator, which frees engine pool blocks with the wrong allocator.
+    set_exported_symbols    (intl fbintl)
+endif()
 
 
 ########################################
