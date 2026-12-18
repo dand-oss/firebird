@@ -329,6 +329,12 @@ if (UNIX)
 
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC -msse4 -std=c++17")
+    # Every Firebird module defines the global operator new and unsized operator delete over its
+    # memory pool (alloc.cpp). A sized delete bypasses that pool: the bundled re2 and libcds call
+    # libstdc++'s, and in debug builds alloc.h's own sized delete takes file/line parameters, so it
+    # does not replace the standard one either. Either way libstdc++ or a sanitizer frees a pool
+    # block with free(). Without sized deallocation every delete calls the module's own.
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-sized-deallocation")
 
 
     if (NOT CMAKE_CROSSCOMPILING)
