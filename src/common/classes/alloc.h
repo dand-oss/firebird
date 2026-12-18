@@ -460,8 +460,6 @@ namespace Firebird
 			MemoryPool::deletePool(pool);
 	}
 
-	typedef AutoPtr<MemoryPool> AutoMemoryPool;
-
 	template <typename T>
 	class PoolAllocator
 	{
@@ -507,6 +505,15 @@ namespace Firebird
 		{
 			return static_cast<T*>(pool.allocate(n * sizeof(T) ALLOC_ARGS));
 		}
+
+#if __cplusplus >= 202302L
+		// C++23 P0401: libc++ (Darwin) requires allocate_at_least on custom
+		// allocators; libstdc++ (Linux) uses it only when compiled as C++23.
+		constexpr auto allocate_at_least(size_type n)
+		{
+			return std::allocation_result<pointer>{allocate(n), n};
+		}
+#endif
 
 		constexpr void deallocate(pointer p, size_type n)
 		{
@@ -568,6 +575,9 @@ namespace Firebird
 	private:
 		MemoryPool& pool;
 	};
+
+	typedef AutoPtr<MemoryPool> AutoMemoryPool;
+
 } // namespace Firebird
 
 
@@ -621,6 +631,16 @@ struct std::allocator_traits<Firebird::PoolAllocator<TAlloc>>
 	{
 		return alloc.max_size();
 	}
+
+#if __cplusplus >= 202302L
+	// C++23 P0401: libc++ (Darwin) requires allocate_at_least on the
+	// allocator_traits specialization; without it, std::vector and other
+	// containers that call __allocate_at_least fail to compile.
+	static constexpr auto allocate_at_least(Alloc& alloc, size_type size)
+	{
+		return std::allocation_result<pointer>{alloc.allocate(size), size};
+	}
+#endif
 };
 
 
