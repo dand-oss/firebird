@@ -498,6 +498,19 @@ if (NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
     target_link_libraries(common re2)
 endif()
 
+if (NOT CMAKE_CROSSCOMPILING)
+    add_executable(check_alloc EXCLUDE_FROM_ALL common/classes/alloc_test.cpp)
+    target_link_libraries(check_alloc PRIVATE common yvalve)
+    target_link_options(check_alloc PRIVATE "-Wl,-rpath,${CMAKE_BINARY_DIR}/firebird/Release/lib")
+endif()
+
+if (TARGET check_parser)
+    add_custom_target(check ALL
+        COMMAND check_alloc
+        DEPENDS check_alloc check_parser
+    )
+endif()
+
 # Use system malloc for ASAN/Valgrind compatibility
 if(USE_SYSTEM_MALLOC)
     target_compile_definitions(common PRIVATE USE_SYSTEM_MALLOC)
@@ -732,6 +745,9 @@ target_link_libraries       (engine engine_common alice burp common yvalve ${LIB
 set_target_properties       (engine PROPERTIES OUTPUT_NAME Engine13)
 set_output_directory        (engine plugins)
 set_exported_symbols        (engine fbplugin)
+if (TARGET check)
+    add_dependencies(engine check)
+endif()
 
 
 ###############################################################################
