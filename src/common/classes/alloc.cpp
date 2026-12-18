@@ -3407,6 +3407,16 @@ void AutoStorage::ProbeStack() const
 	//	1. One and only one stack is used for all kind of variables.
 	//	2. Objects don't grow > 128K.
 	//
+	// AddressSanitizer breaks assumption 1: with stack-use-after-return detection, locals live in
+	// separate fake-stack frames, so the distance means nothing. A failed check also recursed
+	// without end, because gds__log builds another AutoStorage string and probes again.
+#if defined(__SANITIZE_ADDRESS__)
+	return;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+	return;
+#endif
+#endif
 	char probeVar = '\0';
 	const char* myStack = &probeVar;
 	const char* thisLocation = (const char*) this;
