@@ -114,6 +114,10 @@ string(REPLACE "." "" SHRLIB_EXT ${SHRLIB_EXT})
 
 set(CASE_SENSITIVITY "true")
 set(SUPPORT_RAW_DEVICES 1)
+if (APPLE)
+    # Raw device support (BLKSSZGET ioctl) is Linux/Windows only
+    set(SUPPORT_RAW_DEVICES 0)
+endif()
 
 ################################################################################
 # WINDOWS PRE-SET VALUES
