@@ -349,7 +349,9 @@ if (NOT LINUX AND NOT WIN32 AND (CLANG OR IOS))
     set(LIB_iconv iconv)
 endif()
 
-if (FREEBSD OR APPLE)
+# A Darwin cross build must not search the build host's /usr/local; libcds
+# also turns every link directory into a runpath of its dylib.
+if (FREEBSD OR (APPLE AND NOT CMAKE_CROSSCOMPILING))
     include_directories(/usr/local/include)
     link_directories(/usr/local/lib)
 endif()
