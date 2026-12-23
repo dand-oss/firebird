@@ -7511,7 +7511,7 @@ AstContextHolder::AstContextHolder(ISC_STATUS* status, Attachment* attachment)
 
 
 AstAttachmentHolder::AstAttachmentHolder(Attachment* attachment)
-	: mtx(attachment->isKnownHandle())
+	: mtx(attachment ? attachment->isKnownHandle() : nullptr)
 {
 	if (attachment)
 	{
