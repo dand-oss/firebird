@@ -126,6 +126,14 @@ elseif (UNIX)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
 endif()
 
+# The engine calls methods on null handles and tests "this" inside them (checkHandle,
+# PortsCleanup::closePorts). Without this flag the compiler may delete those tests.
+if (MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/clang:-fno-delete-null-pointer-checks>)
+elseif (NOT MSVC)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-delete-null-pointer-checks>)
+endif()
+
 # Platform libraries
 if (WIN32)
     set(LIB_Ws2_32 Ws2_32)
