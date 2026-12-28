@@ -203,7 +203,16 @@ if (UNIX)
             message(FATAL_ERROR "ICU headers not found!")
         endif()
     endif()
-    if (CMAKE_CROSSCOMPILING)
+    if (APPLE AND CMAKE_CROSSCOMPILING AND NOT EXISTS "${ICU_INCLUDE_DIR}/unicode/ucnv.h")
+        # The macOS SDK exposes only a subset of ICU. Use the portable
+        # headers from our bundled ICU without unpacking Windows binaries.
+        set(ICU_INCLUDE_DIR "${CMAKE_BINARY_DIR}/extern/icu/include")
+        file(ARCHIVE_EXTRACT
+            INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icu_windows.zip"
+            DESTINATION "${CMAKE_BINARY_DIR}/extern/icu"
+            PATTERNS "include/unicode/*"
+        )
+    elseif (CMAKE_CROSSCOMPILING)
         execute_process(COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${ICU_INCLUDE_DIR}/unicode
             ${CMAKE_BINARY_DIR}/unicode

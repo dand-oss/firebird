@@ -96,7 +96,14 @@ function(epp_process type files gpre_target)
     # Environment for master phase (boot_gpre needs FIREBIRD for database access)
     # Boot phase (gpre_boot) doesn't need environment - it's a standalone preprocessor
     # Note: boot_dir already includes $<CONFIG> for multi-config generators
-    if (WIN32)
+    set(master_dependencies databases msg_fdb)
+    if (CMAKE_CROSSCOMPILING)
+        # boot_gpre and its libraries run on Linux even for a Windows target.
+        set(boot_dir "${native_boot}")
+        set(master_dependencies ${native_databases})
+        set(MASTER_ENV_CMD ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "FIREBIRD_LOCK=${FB_LOCK_DIR}"
+            "LD_LIBRARY_PATH=${boot_dir}/lib:${native_prefix}/zlib-ng/lib")
+    elseif (WIN32)
         # No PATH needed - Windows finds DLLs in same directory as EXE
         set(MASTER_ENV_CMD ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "ASAN_OPTIONS=detect_leaks=0")
     else()
@@ -135,16 +142,30 @@ function(epp_process type files gpre_target)
         elseif ("${type}" STREQUAL "master")
             get_filename_component(file ${out} NAME)
             set(dir ${dir}/${file}.d)
+            set(gpre_output "${out}")
+            if (CMAKE_CROSSCOMPILING)
+                # A tool or database change reruns GPRE for every source.
+                # Preserve timestamps on unchanged C++ so Ninja can skip compilation.
+                set(gpre_output "${dir}/${file}")
+            endif()
             add_custom_command(
                 OUTPUT ${out}
-                DEPENDS databases msg_fdb ${gpre_target} ${in}
+                DEPENDS ${master_dependencies} ${gpre_target} ${in}
                 COMMENT "Calling GPRE master for ${F}"
                 COMMAND ${CMAKE_COMMAND} -E make_directory ${dir}
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different ${boot_dir}/metadata.fdb ${dir}/yachts.lnk
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different ${boot_dir}/security.fdb ${dir}/security.fdb
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different ${boot_dir}/msg.fdb ${dir}/msg.fdb
-                COMMAND ${MASTER_ENV_CMD} $<TARGET_FILE:${gpre_target}> ${extra_args} -b ${dir}/ ${in} ${out}
+                COMMAND ${MASTER_ENV_CMD} $<TARGET_FILE:${gpre_target}> ${extra_args} -b ${dir}/ ${in} ${gpre_output}
             )
+            if (CMAKE_CROSSCOMPILING)
+                # GPRE needs private writable databases only while it runs.
+                add_custom_command(OUTPUT ${out} APPEND
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${gpre_output} ${out}
+                    COMMAND ${CMAKE_COMMAND} -E rm -f
+                        ${gpre_output} ${dir}/yachts.lnk ${dir}/security.fdb ${dir}/msg.fdb
+                )
+            endif()
         endif()
     endforeach()
 endfunction(epp_process)

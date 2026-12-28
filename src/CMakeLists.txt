@@ -68,15 +68,43 @@ epp_process(boot    epp_boot_internal_files gpre_boot -lang_internal -n -ids -oc
 epp_process(boot    epp_boot_ocxx_files     gpre_boot -lang_internal -n -ids -ocxx)
 epp_process(boot    epp_boot_files          gpre_boot -n -m)
 epp_process(boot    epp_boot_gds_files      gpre_boot -n -ids -gds_cxx)
+endif()
+
+# Linux-hosted winx and osx builds can run the native preprocessor. Keep
+# its outputs local so a checkout change cannot reuse another build's C++.
+if (CMAKE_CROSSCOMPILING AND NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT"
+        AND ((WIN32 AND WIN_CROSS_HOST_PREFIX) OR (APPLE AND OSX_CROSS_HOST_PREFIX)))
+    set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+    set(native_boot "${NATIVE_BUILD_DIR}/src/Release")
+    if (WIN32)
+        set(native_prefix "${WIN_CROSS_HOST_PREFIX}")
+    else()
+        set(native_prefix "${OSX_CROSS_HOST_PREFIX}")
+    endif()
+    set(native_databases
+        "${native_boot}/metadata.fdb"
+        "${native_boot}/security.fdb"
+        "${native_boot}/msg.fdb"
+    )
+    foreach(input "${native_boot}/bin/boot_gpre" ${native_databases})
+        if (NOT EXISTS "${input}")
+            message(FATAL_ERROR "Missing ${input}. Build native Release firebird5 first.")
+        endif()
+    endforeach()
+    add_executable(boot_gpre IMPORTED)
+    set_target_properties(boot_gpre PROPERTIES IMPORTED_LOCATION "${native_boot}/bin/boot_gpre")
+endif()
 
 # Master phase uses boot_gpre (full gpre with database access)
-epp_process(master  epp_boot_internal_files boot_gpre -n -m -ids -ocxx -m)
-epp_process(master  epp_boot_ocxx_files     boot_gpre -n -ids -ocxx)
-epp_process(master  epp_boot_files          boot_gpre -n -m)
-epp_process(master  epp_boot_gds_files      boot_gpre -n -ids -gds_cxx)
-epp_process(master  epp_master_files        boot_gpre -n -m)
+if (NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT" AND (NOT CMAKE_CROSSCOMPILING OR TARGET boot_gpre))
+    epp_process(master  epp_boot_internal_files boot_gpre -n -m -ids -ocxx -m)
+    epp_process(master  epp_boot_ocxx_files     boot_gpre -n -ids -ocxx)
+    epp_process(master  epp_boot_files          boot_gpre -n -m)
+    epp_process(master  epp_boot_gds_files      boot_gpre -n -ids -gds_cxx)
+    epp_process(master  epp_master_files        boot_gpre -n -m)
+endif()
 
-
+if (NOT CMAKE_CROSSCOMPILING AND NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
 ################################################################################
 #
 # CUSTOM BUILD STEPS
