@@ -380,29 +380,30 @@ if (WIN32)
     # ICU version for Windows (ICU 63.1)
     set(ICU_VERSION "63")
 
-    # icu - extract from zip if include dir doesn't exist
-    set(ICU_WIN_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/include")
-    if (NOT EXISTS "${ICU_WIN_INCLUDE}/unicode/ucnv.h")
-        message(STATUS "Extracting pre-built ICU from icu_windows.zip")
-        file(ARCHIVE_EXTRACT
-            INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icu_windows.zip"
-            DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu"
-        )
+    # Keep generated ICU files with the projects that consume them. A clean
+    # source checkout may replace the source tree between configure and build.
+    set(ICU_WIN_DIR "${CMAKE_BINARY_DIR}/extern/icu")
+    if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(ICU_WIN_ARCH x64)
+    else()
+        set(ICU_WIN_ARCH Win32)
     endif()
-    set(ICU_INCLUDE_DIR "${ICU_WIN_INCLUDE}")
+    set(ICU_WIN_BIN "${ICU_WIN_DIR}/${ICU_WIN_ARCH}/Release/bin")
+    set(ICU_WIN_DATA "${ICU_WIN_DIR}/data/icudt${ICU_VERSION}l.dat")
+    file(ARCHIVE_EXTRACT
+        INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icu_windows.zip"
+        DESTINATION "${ICU_WIN_DIR}"
+    )
+    file(ARCHIVE_EXTRACT
+        INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icudt.zip"
+        DESTINATION "${ICU_WIN_DIR}/data"
+    )
+    set(ICU_INCLUDE_DIR "${ICU_WIN_DIR}/include")
     include_directories("${ICU_INCLUDE_DIR}")
-
-    # icu data - extract icudt.zip if data file doesn't exist
-    file(GLOB ICU_DATA_FILES "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icudt*l.dat")
-    if (NOT ICU_DATA_FILES)
-        if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icudt.zip")
-            message(STATUS "Extracting ICU data from icudt.zip")
-            file(ARCHIVE_EXTRACT
-                INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icudt.zip"
-                DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu"
-            )
-        endif()
-    endif()
+    set(ICU_WIN_FILES "${ICU_WIN_DATA}")
+    foreach(lib icudt icuin icuuc)
+        list(APPEND ICU_WIN_FILES "${ICU_WIN_BIN}/${lib}${ICU_VERSION}.dll")
+    endforeach()
 
     # zlib - use ported zlib via find_package, no extraction needed
 endif()
@@ -457,7 +458,6 @@ crosscompile_prebuild_steps()
 include_directories("extern/libtommath")
 include_directories("extern/libtomcrypt/src/headers")
 include_directories("extern/decNumber")
-include_directories("extern/icu/include")
 # zlib - using ported zlib via find_package, include set above
 include_directories("extern/libcds")
 include_directories("extern/re2")

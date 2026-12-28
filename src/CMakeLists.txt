@@ -895,33 +895,7 @@ install(DIRECTORY ${CMAKE_BINARY_DIR}/tzdata/ DESTINATION tzdata)
 
 # ICU DLLs for Windows
 if (WIN32)
-    if (CMAKE_CROSSCOMPILING)
-        # make_icu.bat unzips this on Windows; do it here for the cross build
-        if (NOT EXISTS ${CMAKE_BINARY_DIR}/extern/icu/x64/Release/bin/icuuc${ICU_VERSION}.dll)
-            file(ARCHIVE_EXTRACT
-                INPUT ${CMAKE_SOURCE_DIR}/extern/icu/icu_windows.zip
-                DESTINATION ${CMAKE_BINARY_DIR}/extern/icu
-            )
-        endif()
-        file(GLOB ICU_DLLS "${CMAKE_BINARY_DIR}/extern/icu/x64/Release/bin/*.dll")
-    else()
-        file(GLOB ICU_DLLS "${CMAKE_SOURCE_DIR}/extern/icu/bin64/*.dll")
-    endif()
-    install(FILES ${ICU_DLLS} DESTINATION bin)
-
-    # ICU data: icudt*.dll is a stub, the data is icudt<ver>l.dat, which
-    # unicode_util.cpp looks for beside the ICU DLLs
-    if (NOT EXISTS ${CMAKE_BINARY_DIR}/extern/icu/data)
-        file(ARCHIVE_EXTRACT
-            INPUT ${CMAKE_SOURCE_DIR}/extern/icu/icudt.zip
-            DESTINATION ${CMAKE_BINARY_DIR}/extern/icu/data
-        )
-    endif()
-    file(GLOB ICU_DATA_FILES "${CMAKE_BINARY_DIR}/extern/icu/data/icudt*l.dat")
-    if (NOT ICU_DATA_FILES)
-        message(FATAL_ERROR "icudt.zip holds no icudt*l.dat")
-    endif()
-    install(FILES ${ICU_DATA_FILES} DESTINATION bin)
+    install(FILES ${ICU_WIN_FILES} DESTINATION bin)
 endif()
 
 # Create symlinks so Firebird finds plugins at ${FIREBIRD}/plugins/
@@ -1185,33 +1159,8 @@ if (WIN32 AND NOT CMAKE_CROSSCOMPILING)
     add_custom_command(
         TARGET boot_isql
         POST_BUILD
-        #
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/icudt${ICU_VERSION}l.dat ${output_dir}/icudt${ICU_VERSION}l.dat
-        #
-        # one copy to boot directory
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/icudt${ICU_VERSION}l.dat $<TARGET_FILE_DIR:boot_isql>/icudt${ICU_VERSION}l.dat
-    )
-
-    string(FIND "${CMAKE_EXE_LINKER_FLAGS}" "/machine:x64" arch)
-    if (NOT ${arch} EQUAL -1)
-        set(arch "x64")
-    else()
-        set(arch "Win32")
-    endif()
-    add_custom_command(
-        TARGET boot_isql
-        POST_BUILD
-        # icu - use lowercase 'release' to match upstream zip structure
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/${arch}/release/bin/icudt${ICU_VERSION}.dll ${output_dir}/icudt${ICU_VERSION}.dll
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/${arch}/release/bin/icuin${ICU_VERSION}.dll ${output_dir}/icuin${ICU_VERSION}.dll
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/${arch}/release/bin/icuuc${ICU_VERSION}.dll ${output_dir}/icuuc${ICU_VERSION}.dll
-        # zlib - use ported zlib, no DLL copy needed
-        #
-        # one copy to boot directory
-        # icu
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/${arch}/release/bin/icudt${ICU_VERSION}.dll $<TARGET_FILE_DIR:boot_isql>/icudt${ICU_VERSION}.dll
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/${arch}/release/bin/icuin${ICU_VERSION}.dll $<TARGET_FILE_DIR:boot_isql>/icuin${ICU_VERSION}.dll
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/${arch}/release/bin/icuuc${ICU_VERSION}.dll $<TARGET_FILE_DIR:boot_isql>/icuuc${ICU_VERSION}.dll
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ICU_WIN_FILES} ${output_dir}/
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ICU_WIN_FILES} $<TARGET_FILE_DIR:boot_isql>/
     )
 endif()
 
@@ -1225,27 +1174,10 @@ target_link_libraries       (isql common yvalve)
 
 if (WIN32 AND CMAKE_CROSSCOMPILING)
     # cross build: no boot_isql, so copy ICU next to isql
-    string(FIND "${CMAKE_EXE_LINKER_FLAGS}" "/machine:x64" arch)
-    if (NOT ${arch} EQUAL -1)
-        set(arch "x64")
-    else()
-        set(arch "Win32")
-    endif()
-    # make_icu.bat unzips this on Windows; do it here for the cross build
-    set(icu_cross_dir ${CMAKE_BINARY_DIR}/extern/icu)
-    if (NOT EXISTS ${icu_cross_dir}/${arch}/Release/bin/icuuc${ICU_VERSION}.dll)
-        file(ARCHIVE_EXTRACT
-            INPUT ${CMAKE_SOURCE_DIR}/extern/icu/icu_windows.zip
-            DESTINATION ${icu_cross_dir}
-        )
-    endif()
     add_custom_command(
         TARGET isql
         POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/extern/icu/icudt${ICU_VERSION}l.dat ${output_dir}/icudt${ICU_VERSION}l.dat
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${icu_cross_dir}/${arch}/Release/bin/icudt${ICU_VERSION}.dll ${output_dir}/icudt${ICU_VERSION}.dll
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${icu_cross_dir}/${arch}/Release/bin/icuin${ICU_VERSION}.dll ${output_dir}/icuin${ICU_VERSION}.dll
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${icu_cross_dir}/${arch}/Release/bin/icuuc${ICU_VERSION}.dll ${output_dir}/icuuc${ICU_VERSION}.dll
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ICU_WIN_FILES} ${output_dir}/
     )
 endif()
 
