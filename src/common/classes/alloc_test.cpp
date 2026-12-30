@@ -14,7 +14,9 @@ int main()
 		};
 
 		vector.push_back(1);
-		result = vector.size() == 1 && vector[0] == 1;
+		auto copied = vector;
+		result = copied.size() == 1 && copied[0] == 1 &&
+			copied.get_allocator() == vector.get_allocator();
 	}
 
 	return result ? 0 : 1;

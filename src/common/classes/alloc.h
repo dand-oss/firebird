@@ -585,6 +585,9 @@ struct std::allocator_traits<Firebird::PoolAllocator<TAlloc>>
 	using const_reference = const value_type&;
 
 	using is_always_equal = typename Alloc::is_always_equal;
+	using propagate_on_container_copy_assignment = std::false_type;
+	using propagate_on_container_move_assignment = std::false_type;
+	using propagate_on_container_swap = std::false_type;
 
 	template <typename T>
 	using rebind_alloc = typename Alloc::template rebind<T>::other;
@@ -617,6 +620,11 @@ struct std::allocator_traits<Firebird::PoolAllocator<TAlloc>>
 	static constexpr size_type max_size(const Alloc& alloc) noexcept
 	{
 		return alloc.max_size();
+	}
+
+	static constexpr Alloc select_on_container_copy_construction(const Alloc& alloc) noexcept
+	{
+		return alloc;
 	}
 
 #if __cplusplus >= 202302L
