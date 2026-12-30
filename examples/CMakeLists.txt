@@ -28,7 +28,7 @@ if (WIN32)
     set(EMPBUILD_ENV ${MASTER_ENV} --modify "PATH=path_list_prepend:$<TARGET_FILE_DIR:yvalve>")
 else()
     set(MASTER_ENV ${CMAKE_COMMAND} -E env "FIREBIRD=${output_dir}" "FIREBIRD_LOCK=${FB_LOCK_DIR}" "ASAN_OPTIONS=detect_leaks=0")
-    set(MASTER_ENV ${MASTER_ENV} "PATH=${output_dir}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${output_dir}/lib:${output_dir}:$<TARGET_FILE_DIR:ZLIB::ZLIB>")
+    set(MASTER_ENV ${MASTER_ENV} "PATH=${output_dir}/bin:$ENV{PATH}" "${FB_HOST_LIBRARY_PATH_VARIABLE}=${output_dir}/lib:${output_dir}:$<TARGET_FILE_DIR:ZLIB::ZLIB>")
     set(EMPBUILD_ENV ${MASTER_ENV})
 endif()
 

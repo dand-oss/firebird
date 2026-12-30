@@ -151,7 +151,7 @@ if (WIN32)
     set(BOOT_ENV ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "ASAN_OPTIONS=detect_leaks=0")
 else()
     set(BOOT_ENV ${CMAKE_COMMAND} -E env "FIREBIRD=${boot_dir}" "FIREBIRD_LOCK=${FB_LOCK_DIR}" "ASAN_OPTIONS=detect_leaks=0")
-    set(BOOT_ENV ${BOOT_ENV} "PATH=${boot_dir}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${boot_dir}/lib:${boot_dir}:$<TARGET_FILE_DIR:ZLIB::ZLIB>")
+    set(BOOT_ENV ${BOOT_ENV} "PATH=${boot_dir}/bin:$ENV{PATH}" "${FB_HOST_LIBRARY_PATH_VARIABLE}=${boot_dir}/lib:${boot_dir}:$<TARGET_FILE_DIR:ZLIB::ZLIB>")
 endif()
 
 ########################################
