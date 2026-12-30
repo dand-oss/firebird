@@ -521,6 +521,17 @@ endif()
 if (UNIX)
     target_link_libraries(common dl)
 endif()
+if (APPLE)
+    find_package(Iconv REQUIRED)
+    find_library(FB_FOUNDATION_FRAMEWORK Foundation REQUIRED)
+    find_library(FB_SECURITY_FRAMEWORK Security REQUIRED)
+    find_library(FB_COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+    target_link_libraries(common
+        Iconv::Iconv
+        "${FB_FOUNDATION_FRAMEWORK}"
+        "${FB_SECURITY_FRAMEWORK}"
+        "${FB_COREFOUNDATION_FRAMEWORK}")
+endif()
 # RE2 library for SimilarToRegex (non-CLIENT builds)
 if (NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
     target_link_libraries(common re2)
