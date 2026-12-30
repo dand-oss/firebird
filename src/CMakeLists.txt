@@ -679,6 +679,11 @@ else()
     )
 endif()
 
+if(APPLE)
+    find_library(FB_COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+    target_link_libraries(fbembed2 PUBLIC "${FB_COREFOUNDATION_FRAMEWORK}")
+endif()
+
 set_target_properties(fbembed2 PROPERTIES
     OUTPUT_NAME fbembed2
     CXX_VISIBILITY_PRESET hidden
