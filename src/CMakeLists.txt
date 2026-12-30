@@ -542,7 +542,7 @@ if (NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(check_alloc PRIVATE common yvalve)
 endif()
 
-if (TARGET check_parser)
+if (TARGET check_parser OR (APPLE AND NOT CMAKE_CROSSCOMPILING))
     add_custom_target(check ALL
         COMMAND ${CMAKE_COMMAND} -E env
             # the configuration of the program that runs, which in a multi-config
@@ -550,8 +550,11 @@ if (TARGET check_parser)
             --modify "${FB_HOST_LIBRARY_PATH_VARIABLE}=path_list_prepend:$<COMMAND_CONFIG:$<TARGET_FILE_DIR:ZLIB::ZLIB>>"
             --modify "${FB_HOST_LIBRARY_PATH_VARIABLE}=path_list_prepend:$<COMMAND_CONFIG:$<TARGET_FILE_DIR:yvalve>>"
             $<COMMAND_CONFIG:$<TARGET_FILE:check_alloc>>
-        DEPENDS check_alloc check_parser
+        DEPENDS check_alloc
     )
+endif()
+if (TARGET check_parser)
+    add_dependencies(check check_parser)
 endif()
 
 # Use system malloc for ASAN/Valgrind compatibility
