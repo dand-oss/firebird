@@ -115,6 +115,13 @@ endforeach()
 # Windows: copy DLL next to empbuild so it can be found (empbuild is in examples/, DLLs in firebird/)
 if (WIN32)
     set(EMPBUILD_COPY_DLL COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:yvalve> $<TARGET_FILE_DIR:empbuild>)
+elseif (APPLE)
+    # empbuild runs gfix and isql through /bin/sh, which drops DYLD_LIBRARY_PATH,
+    # so put the libraries they link beside them
+    set(EMPBUILD_COPY_DLL
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:yvalve> $<TARGET_FILE_DIR:gfix>
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:ZLIB::ZLIB>
+            $<TARGET_FILE_DIR:gfix>/$<TARGET_SONAME_FILE_NAME:ZLIB::ZLIB>)
 else()
     set(EMPBUILD_COPY_DLL)
 endif()
