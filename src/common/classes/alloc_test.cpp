@@ -4,8 +4,6 @@
 
 int main()
 {
-	Firebird::MemoryPool::initDefaultPool();
-
 	bool result = false;
 	{
 		std::vector<int, Firebird::PoolAllocator<int>> vector
