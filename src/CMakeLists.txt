@@ -540,12 +540,16 @@ endif()
 if (NOT CMAKE_CROSSCOMPILING)
     add_executable(check_alloc EXCLUDE_FROM_ALL common/classes/alloc_test.cpp)
     target_link_libraries(check_alloc PRIVATE common yvalve)
-    target_link_options(check_alloc PRIVATE "-Wl,-rpath,${CMAKE_BINARY_DIR}/firebird/Release/lib")
 endif()
 
 if (TARGET check_parser)
     add_custom_target(check ALL
-        COMMAND check_alloc
+        COMMAND ${CMAKE_COMMAND} -E env
+            # the configuration of the program that runs, which in a multi-config
+            # build can differ from the one being built
+            --modify "${FB_HOST_LIBRARY_PATH_VARIABLE}=path_list_prepend:$<COMMAND_CONFIG:$<TARGET_FILE_DIR:ZLIB::ZLIB>>"
+            --modify "${FB_HOST_LIBRARY_PATH_VARIABLE}=path_list_prepend:$<COMMAND_CONFIG:$<TARGET_FILE_DIR:yvalve>>"
+            $<COMMAND_CONFIG:$<TARGET_FILE:check_alloc>>
         DEPENDS check_alloc check_parser
     )
 endif()
