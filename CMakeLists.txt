@@ -188,7 +188,37 @@ endif()
 # icu
 ########################################
 
-if (UNIX)
+if (APPLE)
+    # Use the ICU kept in extern/icu, the version the Windows build ships, never one
+    # installed on the machine. The Windows archive holds the headers for both.
+    set(ICU_MAC_DIR "${CMAKE_BINARY_DIR}/extern/icu")
+    file(ARCHIVE_EXTRACT
+        INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icu_windows.zip"
+        DESTINATION "${ICU_MAC_DIR}"
+        PATTERNS "include/unicode/*"
+    )
+    set(ICU_INCLUDE_DIR "${ICU_MAC_DIR}/include")
+    include_directories("${ICU_INCLUDE_DIR}")
+
+    if (NOT FIREBIRD_BUILD_MODE STREQUAL "CLIENT")
+        file(ARCHIVE_EXTRACT
+            INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icu_macos.zip"
+            DESTINATION "${ICU_MAC_DIR}"
+        )
+        set(ICU_MAC_FILES)
+        foreach(lib icudata icui18n icuuc)
+            list(APPEND ICU_MAC_FILES "${ICU_MAC_DIR}/lib/lib${lib}.63.1.dylib")
+        endforeach()
+        # The engine loads ICU only from lib in the Firebird root, so the roots
+        # that the build tools use need it too.
+        foreach(root ${boot_dir} ${output_dir})
+            foreach(conf ${CMAKE_CONFIGURATION_TYPES})
+                string(REPLACE "$<CONFIG>" "${conf}" root_dir "${root}")
+                file(COPY ${ICU_MAC_FILES} DESTINATION "${root_dir}/lib")
+            endforeach()
+        endforeach()
+    endif()
+elseif (UNIX)
     if (NOT ICU_INCLUDE_DIR)
         find_path(ICU_INCLUDE_DIR unicode/ucnv.h
             PATHS
@@ -203,16 +233,7 @@ if (UNIX)
             message(FATAL_ERROR "ICU headers not found!")
         endif()
     endif()
-    if (APPLE AND CMAKE_CROSSCOMPILING AND NOT EXISTS "${ICU_INCLUDE_DIR}/unicode/ucnv.h")
-        # The macOS SDK exposes only a subset of ICU. Use the portable
-        # headers from our bundled ICU without unpacking Windows binaries.
-        set(ICU_INCLUDE_DIR "${CMAKE_BINARY_DIR}/extern/icu/include")
-        file(ARCHIVE_EXTRACT
-            INPUT "${CMAKE_CURRENT_SOURCE_DIR}/extern/icu/icu_windows.zip"
-            DESTINATION "${CMAKE_BINARY_DIR}/extern/icu"
-            PATTERNS "include/unicode/*"
-        )
-    elseif (CMAKE_CROSSCOMPILING)
+    if (CMAKE_CROSSCOMPILING)
         execute_process(COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${ICU_INCLUDE_DIR}/unicode
             ${CMAKE_BINARY_DIR}/unicode

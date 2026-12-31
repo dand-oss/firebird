@@ -944,6 +944,11 @@ if (WIN32)
     install(FILES ${ICU_WIN_FILES} DESTINATION bin)
 endif()
 
+# ICU libraries for macOS
+if (APPLE)
+    install(FILES ${ICU_MAC_FILES} DESTINATION lib)
+endif()
+
 # Create symlinks so Firebird finds plugins at ${FIREBIRD}/plugins/
 # (plugins are installed to lib/firebird/plugins/ but FIREBIRD points to install prefix)
 if (UNIX)

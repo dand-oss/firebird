@@ -132,6 +132,19 @@ public:
 	void (U_EXPORT2* u_getVersion) (UVersionInfo versionArray) = nullptr;
 };
 
+static ModuleLoader::Module* loadIcuModule(PathName& filename)
+{
+#ifdef DARWIN
+	// Load only the ICU installed with Firebird. dlopen() looks for a missing file
+	// in the system library directories, so check that ours exists first.
+	PathName fullName;
+	PathUtils::concatPath(fullName, Config::getRootDirectory(), filename);
+	return PathUtils::canAccess(fullName, 4) ? ModuleLoader::loadModule(NULL, fullName) : nullptr;
+#else
+	return ModuleLoader::fixAndLoadModule(NULL, filename);
+#endif
+}
+
 ModuleLoader::Module* BaseICU::formatAndLoad(const char* templateName)
 {
 	ModuleLoader::Module* module = nullptr;
@@ -145,7 +158,7 @@ ModuleLoader::Module* BaseICU::formatAndLoad(const char* templateName)
 
 		//gds__log("ICU: link %s", filename.c_str());
 
-		module = ModuleLoader::fixAndLoadModule(NULL, filename);
+		module = loadIcuModule(filename);
 	}
 	else
 	{
@@ -168,7 +181,7 @@ ModuleLoader::Module* BaseICU::formatAndLoad(const char* templateName)
 			s.printf(pattern, majorVersion, minorVersion);
 			filename.printf(templateName, s.c_str());
 
-			module = ModuleLoader::fixAndLoadModule(NULL, filename);
+			module = loadIcuModule(filename);
 			if (module)
 				break;
 		}
@@ -181,7 +194,7 @@ ModuleLoader::Module* BaseICU::formatAndLoad(const char* templateName)
 			s.printf("%d", majorVersion);
 			filename.printf(templateName, s.c_str());
 
-			module = ModuleLoader::fixAndLoadModule(NULL, filename);
+			module = loadIcuModule(filename);
 		}
 #endif
 	}
