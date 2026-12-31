@@ -379,21 +379,15 @@ if (NOT LINUX AND NOT WIN32 AND (CLANG OR IOS))
     set(LIB_iconv iconv)
 endif()
 
-# A Darwin cross build must not search the build host's /usr/local; libcds
+# Darwin builds must not search the build machine's /usr/local; libcds
 # also turns every link directory into a runpath of its dylib.
-if (FREEBSD OR (APPLE AND NOT CMAKE_CROSSCOMPILING))
+if (FREEBSD)
     include_directories(/usr/local/include)
     link_directories(/usr/local/lib)
 endif()
 
 if (APPLE)
     set(OS_DIR darwin)
-
-    if (NOT CMAKE_CROSSCOMPILING)
-        include_directories(/opt/local/include)
-        link_directories(/opt/local/lib)
-        link_directories(/usr/local/opt/icu4c/lib)
-    endif()
 
     find_library(LIB_CoreFoundation CoreFoundation)
 elseif (UNIX)
